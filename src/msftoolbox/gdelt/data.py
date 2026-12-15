@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import requests
-import newspaper
+import trafilatura
 
 class GDELTClient:
     """
@@ -114,13 +114,10 @@ class GDELTClient:
             dict: Returns the article text containing the full report information or None if an error occurs.
         """
         try:
-            page = newspaper.Article(report_url)
-            page.download()
-            page.parse()
-            if page.text:
-                return {"text": page.text}
-            else:
-                return {"text": None}
+            response = requests.get(report_url, timeout=30)
+            response.raise_for_status()
+            article_text = trafilatura.extract(response.text, url=report_url)
+            return {"text": article_text or None}
         except Exception as ex:
             print(f"Error downloading article from {report_url}: {str(ex)}")
             return {"text": None}
