@@ -45,23 +45,28 @@ def test_list_reports_http_error(mock_get):
     with pytest.raises(requests.HTTPError):
         extractor.list_reports("2023-10-01", "2023-10-02", "query")
 
-# Mocking the newspaper.Article for get_report
-@patch('newspaper.Article')
-def test_get_report(mock_article):
-    mock_article_instance = mock_article.return_value
-    mock_article_instance.download = Mock()
-    mock_article_instance.parse = Mock()
-    mock_article_instance.text = "Full article text"
+# Mocking the HTTP request and extraction for get_report
+@patch('msftoolbox.gdelt.data.trafilatura.extract')
+@patch('msftoolbox.gdelt.data.requests.get')
+def test_get_report(mock_get, mock_extract):
+    mock_response = Mock()
+    mock_response.text = "<html><body>Full article text</body></html>"
+    mock_get.return_value = mock_response
+    mock_extract.return_value = "Full article text"
 
     extractor = GDELTClient()
-    report = extractor.get_report("https://example.com/article/1")
+    report_url = "https://example.com/article/1"
+    report = extractor.get_report(report_url)
+
     assert report["text"] == "Full article text"
+    mock_get.assert_called_once_with(report_url, timeout=30)
+    mock_response.raise_for_status.assert_called_once_with()
+    mock_extract.assert_called_once_with(mock_response.text, url=report_url)
 
 # Test error handling in get_report
-@patch('newspaper.Article')
-def test_get_report_error(mock_article):
-    mock_article_instance = mock_article.return_value
-    mock_article_instance.download.side_effect = Exception("Download error")
+@patch('msftoolbox.gdelt.data.requests.get')
+def test_get_report_error(mock_get):
+    mock_get.side_effect = requests.RequestException("Download error")
 
     extractor = GDELTClient()
     report = extractor.get_report("https://example.com/article/1")
