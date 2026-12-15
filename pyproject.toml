@@ -34,7 +34,7 @@ dependencies = [
     "openai>=2.16.0",
     "msgraph-sdk>=1.53.0",
     "office365-rest-python-client>=2.6.2",
-    "newspaper3k>=0.2.8",
+    "trafilatura>=2.0.0",
     "pillow>=13.0.0",
     "lxml-html-clean",
     "sqlalchemy>=2.0.46",
